@@ -129,7 +129,8 @@ class Ccs811:
     logger_.debug "Power-on Baseline Value" --tags={"baseline": "0x$(%04x get-baseline)"}
 
     // Get first values for alg-byte-array_, with twice the wait time, just in case
-    if wait-for-first-sample:
+    // There are no samples in MODE-0.
+    if wait-for-first-sample and measure-mode != MODE-0:
       read-alg-register_ (get-timeout-from-mode_ * 2) --wait=true
 
   set-app-mode_ -> none:
@@ -400,7 +401,7 @@ class Ccs811:
   /**
   Caches latest read into $alg-byte-array_
   */
-  read-alg-register_ timeout/Duration=get-timeout-from-mode_ --wait/bool=false -> none:
+  read-alg-register_ timeout/Duration?=get-timeout-from-mode_ --wait/bool=false -> none:
     if not is-app-mode:
       logger_.error "read-alg-register_: Not in APP mode"
       // throw "read-alg-register_: Not in APP mode"
@@ -440,7 +441,7 @@ class Ccs811:
   - alg-byte-array_[0] << alg-byte-array_[1] is eCO2.
   */
   read-eco2 --wait/bool=false -> int?:
-    if (cached-measure-mode_ < MODE-1) and (cached-measure-mode_ > MODE-3) : return null
+    if not MODE-1 <= cached-measure-mode_ <= MODE-3: return null
     read-alg-register_ --wait=wait
     if (alg-byte-array_ != null):
       return from-i16-be_ alg-byte-array_[0] alg-byte-array_[1]
@@ -454,7 +455,7 @@ class Ccs811:
   - alg-byte-array_[2] << alg-byte-array_[3] is eTVOC.
   */
   read-etvoc --wait/bool=false -> int?:
-    if (cached-measure-mode_ < MODE-1) and (cached-measure-mode_ > MODE-3) : return null
+    if not MODE-1 <= cached-measure-mode_ <= MODE-3: return null
     read-alg-register_ --wait=wait
     if alg-byte-array_ != null:
       return from-i16-be_ alg-byte-array_[2] alg-byte-array_[3]
@@ -473,7 +474,7 @@ class Ccs811:
   get-status-bitmask_ --clear/bool=false --wait/bool=false -> int?:
     if clear:
       // Refresh pulls fresh data and could likely clear
-      if (cached-measure-mode_ < MODE-1) and (cached-measure-mode_ > MODE-3) : return null
+      if not MODE-1 <= cached-measure-mode_ <= MODE-3: return null
       read-alg-register_ --wait=wait
       if alg-byte-array_ != null:
         return alg-byte-array_[4]
@@ -523,8 +524,8 @@ class Ccs811:
    Medium, or High) into another range by more than 50ppm
   */
   set-eco2-thresholds --low-med/int?=null --med-high/int?=null -> none:
-    assert: 0x0 <= low-med <= 0xFFFF
-    assert: 0x0 <= med-high <= 0xFFFF
+    assert: low-med == null or 0x0 <= low-med <= 0xFFFF
+    assert: med-high == null or 0x0 <= med-high <= 0xFFFF
     low-ba/ByteArray := #[]
     high-ba/ByteArray := #[]
     if low-med == null:

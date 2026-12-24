@@ -105,7 +105,7 @@ set at once.
 
 // eCO2 values in ppm (defaults shown).  If threshold exceeded by 50ppm then
 // the alert is generated.
-driver.set-eco2-thresholds --low=1500 --high=2500
+driver.set-eco2-thresholds --low-med=1500 --med-high=2500
 
 // Sets 1sec measurements, and enables the threshold interrupt.
 set-measure-mode Ccs811.MODE-1 --intrpt-threshold=True
